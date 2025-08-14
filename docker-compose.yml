@@ -1,0 +1,36 @@
+version: "3.8"
+
+services:
+  localstack:
+    image: localstack/localstack
+    container_name: localstack
+    ports:
+      - "4566:4566"  # Main edge port for all services
+    environment:
+      SERVICES: secretsmanager
+      DEBUG: 1
+    volumes:
+      - "./localstack-data:/var/lib/localstack"
+      - "/var/run/docker.sock:/var/run/docker.sock"
+
+  sftp:
+    image: atmoz/sftp
+    ports:
+      - "2222:22"
+    volumes:
+      - ./sftp-data:/home/sftpuser/upload
+    command: sftpuser:password:1001
+
+  app:
+    build: ./
+    depends_on:
+      - localstack
+      - sftp
+    environment:
+      AWS_ACCESS_KEY_ID: dummy
+      AWS_SECRET_ACCESS_KEY: dummy
+      AWS_DEFAULT_REGION: us-east-1
+      SECRETS_ENDPOINT: http://localstack:4566
+    volumes:
+      - .aws:/root/.aws:ro
+    command: python main.py
